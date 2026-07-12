@@ -6,13 +6,17 @@ import {
   orderBy,
   onSnapshot,
   serverTimestamp,
+  doc,
+  getDoc,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import Message from "./Message";
+import { Link } from "react-router-dom";
 
 export default function ChatRoom({ roomId }) {
   const [messages, setMessages] = useState([]);
   const [text, setText] = useState("");
+  const [roomName, setRoomName] = useState("");
 
   useEffect(() => {
     const q = query(
@@ -29,6 +33,16 @@ export default function ChatRoom({ roomId }) {
       );
     });
 
+        const fetchRoomName = async () => {
+          const roomRef = doc(db, "rooms", roomId);
+          const roomSnap = await getDoc(roomRef);
+
+          if (roomSnap.exists()) {
+            setRoomName(roomSnap.data().name);
+          }
+        };
+
+      fetchRoomName();
     return () => unsubscribe();
   }, [roomId]);
 
@@ -37,7 +51,9 @@ export default function ChatRoom({ roomId }) {
 
     await addDoc(collection(db, "rooms", roomId, "messages"), {
       text: text,
-      user: auth.currentUser.displayName,
+      user:
+        auth.currentUser.displayName ||
+        `Guest-${auth.currentUser.uid.slice(0, 5)}`,
       createdAt: serverTimestamp(),
     });
 
@@ -46,7 +62,10 @@ export default function ChatRoom({ roomId }) {
 
   return (
     <div className="chat-container">
-      <h2>Chat Room</h2>
+      <h2>{roomName}</h2>
+      <Link to="/home">
+        <button className="back-btn">⬅ Back to Home</button>
+      </Link>
 
       <div className="messages">
         {messages.map((msg) => (
